@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <title>Jeepney Jam: 90s Dance Run</title>
+  <style>
+    :root { --ink:#17152f; --cream:#fff8dc; --pink:#ff4fa3; --cyan:#31d8ed; --yellow:#ffd84d; --green:#58dc89; }
+    * { box-sizing:border-box; }
+    html, body { width:100%; height:100%; margin:0; overflow:hidden; font-family:"Trebuchet MS",Arial,sans-serif; background:#151429; color:var(--ink); touch-action:none; }
+    canvas { position:absolute; inset:0; width:100%; height:100%; }
+    #hud { position:absolute; inset:env(safe-area-inset-top) env(safe-area-inset-right) auto env(safe-area-inset-left); height:88px; display:flex; align-items:flex-start; justify-content:center; pointer-events:none; z-index:5; }
+    .topbar { width:min(760px,calc(100% - 24px)); height:68px; display:grid; grid-template-columns:1fr 1.25fr 1fr; gap:8px; align-items:center; }
+    .chip { height:58px; border:4px solid var(--ink); border-radius:18px; background:var(--cream); box-shadow:0 6px 0 rgba(23,21,47,.22); display:flex; align-items:center; justify-content:center; text-align:center; }
+    .chip.left { justify-content:flex-start; padding:0 14px; gap:10px; }
+    .chip.right { justify-content:flex-end; padding:0 14px; gap:10px; }
+    .label { display:block; font-size:11px; font-weight:900; letter-spacing:1.4px; text-transform:uppercase; opacity:.65; }
+    .value { display:block; font-size:24px; line-height:25px; font-weight:1000; }
+    #combo { background:var(--pink); color:white; }
+    #combo .value { font-size:28px; }
+    .heart { color:#ff4f87; font-size:23px; line-height:1; }
+    #start { position:absolute; inset:0; z-index:10; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,rgba(45,40,91,.38),rgba(20,18,48,.72)); }
+    .card { width:min(560px,calc(100% - 32px)); border:6px solid var(--ink); border-radius:28px; background:var(--cream); box-shadow:12px 12px 0 rgba(23,21,47,.42); text-align:center; padding:24px 28px 20px; }
+    .eyebrow { display:inline-block; padding:6px 12px; border-radius:999px; background:var(--cyan); border:3px solid var(--ink); font-size:12px; font-weight:1000; letter-spacing:1.8px; text-transform:uppercase; }
+    h1 { margin:12px 0 4px; font-size:clamp(38px,7vw,68px); line-height:.82; letter-spacing:-4px; text-transform:uppercase; transform:rotate(-2deg); }
+    h1 span { color:var(--pink); -webkit-text-stroke:2px var(--ink); text-shadow:4px 4px 0 var(--ink); }
+    .subtitle { margin:12px 0 18px; font-size:14px; font-weight:900; letter-spacing:.8px; }
+    #play { width:min(300px,100%); height:62px; border:4px solid var(--ink); border-radius:18px; background:var(--yellow); box-shadow:0 8px 0 #cb9e25; font:1000 20px/1 "Trebuchet MS",sans-serif; color:var(--ink); cursor:pointer; }
+    #play:active { transform:translateY(5px); box-shadow:0 3px 0 #cb9e25; }
+    .keys { display:flex; justify-content:center; gap:8px; margin-top:16px; }
+    .key { width:38px; height:38px; border:3px solid var(--ink); border-radius:9px; display:grid; place-items:center; background:white; font-weight:1000; }
+    #controls { position:absolute; z-index:6; left:0; right:0; bottom:env(safe-area-inset-bottom); height:120px; display:flex; justify-content:space-between; align-items:flex-end; padding:0 18px 16px; pointer-events:none; }
+    .move-pad { display:flex; gap:8px; pointer-events:auto; }
+    .action-pad { pointer-events:auto; }
+    .ctrl { width:68px; height:68px; border:4px solid var(--ink); border-radius:18px; background:rgba(255,248,220,.92); box-shadow:0 7px 0 rgba(23,21,47,.25); font-size:26px; font-weight:1000; color:var(--ink); }
+    .ctrl:active, .ctrl.active { transform:translateY(4px); box-shadow:0 3px 0 rgba(23,21,47,.25); background:var(--cyan); }
+    #danceBtn { width:86px; height:86px; border-radius:50%; background:var(--pink); color:white; border-color:var(--ink); font-size:13px; }
+    #flash { position:absolute; z-index:8; inset:0; pointer-events:none; opacity:0; background:white; transition:opacity .12s; }
+    #toast { position:absolute; z-index:7; left:50%; top:26%; transform:translate(-50%,0) scale(.8); border:4px solid var(--ink); border-radius:14px; background:var(--yellow); padding:8px 16px; font-size:24px; font-weight:1000; opacity:0; pointer-events:none; transition:.18s; }
+    #toast.show { opacity:1; transform:translate(-50%,0) scale(1); }
+    @media (max-width:600px) { #hud { height:76px; } .topbar { height:62px; grid-template-columns:.9fr 1fr .9fr; gap:4px; } .chip { height:52px; border-width:3px; border-radius:14px; } .chip.left,.chip.right { padding:0 8px; } .value { font-size:18px; } #combo .value { font-size:21px; } .label { font-size:8px; } .heart { font-size:17px; } .ctrl { width:58px; height:58px; } #danceBtn { width:74px; height:74px; } #controls { padding:0 10px 10px; } h1 { letter-spacing:-2px; } }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <div class="topbar">
+      <div class="chip left"><div><span class="label">Score</span><span class="value" id="score">0000</span></div></div>
+      <div class="chip" id="combo"><div><span class="label">Combo</span><span class="value" id="comboVal">x1</span></div></div>
+      <div class="chip right"><div><span class="label">Hearts</span><span class="heart" id="hearts">♥♥♥</span></div></div>
+    </div>
+  </div>
+  <div id="start">
+    <div class="card">
+      <div class="eyebrow">Manila • 1997</div>
+      <h1>JEEPNEY<br><span>JAM</span></h1>
+      <p class="subtitle">DODGE THE TRAFFIC • CATCH THE BEAT</p>
+      <button id="play">START THE RIDE</button>
+      <div class="keys"><div class="key">←</div><div class="key">→</div><div class="key">Z</div></div>
+    </div>
+  </div>
+  <div id="toast">PERFECT!</div><div id="flash"></div>
+  <div id="controls">
+    <div class="move-pad"><button class="ctrl" id="left" aria-label="Move left">◀</button><button class="ctrl" id="right" aria-label="Move right">▶</button></div>
+    <div class="action-pad"><button class="ctrl" id="danceBtn">DANCE!</button></div>
+  </div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W,H,dpr,playing=false,over=false,last=0,time=0,score=0,combo=1,lives=3,speed=5;
+let lane=1, targetLane=1, moveCooldown=0, dance=0, invincible=0, musicStep=0;
+const lanes=[-1,0,1]; let objects=[], notes=[], particles=[];
+const keys={};
+function resize(){ dpr=Math.min(devicePixelRatio||1,2); W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0); }
+addEventListener('resize',resize);resize();
+function roadX(l){ const center=W/2, width=Math.min(W*.72,520), laneW=width/3; return center+(l-.0)*laneW; }
+function reset(){ score=0;combo=1;lives=3;speed=5;lane=1;targetLane=1;objects=[];notes=[];particles=[];time=0;over=false;playing=true;updateHud();document.getElementById('start').style.display='none'; }
+document.getElementById('play').onclick=()=>reset();
+function updateHud(){ document.getElementById('score').textContent=String(Math.floor(score)).padStart(4,'0');document.getElementById('comboVal').textContent='x'+combo;document.getElementById('hearts').textContent='♥'.repeat(lives)+'♡'.repeat(3-lives); }
+function laneIndexDelta(dir){ if(moveCooldown>0)return; targetLane=Math.max(0,Math.min(2,targetLane+dir));moveCooldown=.18;dance=Math.max(dance,.12); }
+addEventListener('keydown',e=>{ keys[e.key]=true;if(e.key==='ArrowLeft'||e.key==='a')laneIndexDelta(-1);if(e.key==='ArrowRight'||e.key==='d')laneIndexDelta(1);if(e.key===' '||e.key==='z'||e.key==='Z')doDance(); });
+addEventListener('keyup',e=>keys[e.key]=false);
+function bind(id,fn){ const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);fn();el.classList.add('active')});el.addEventListener('pointerup',()=>el.classList.remove('active'));el.addEventListener('pointercancel',()=>el.classList.remove('active')); }
+bind('left',()=>laneIndexDelta(-1));bind('right',()=>laneIndexDelta(1));bind('danceBtn',doDance);
+function doDance(){ if(!playing)return; dance=.75; const any=objects.find(o=>o.type==='note'&&Math.abs(o.y-H*.72)<75&&o.lane===targetLane); if(any){ any.hit=true;score+=250*combo;combo=Math.min(10,combo+1);toast('PERFECT!','show');burst(roadX(targetLane),H*.72,'#ffd84d',12); }else{ combo=1;toast('GROOVE!','show'); }updateHud(); }
+function toast(text,cls){const t=document.getElementById('toast');t.textContent=text;t.classList.add(cls);clearTimeout(t._timer);t._timer=setTimeout(()=>t.classList.remove(cls),400)}
+function burst(x,y,c,n){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-1)*3,vy:(Math.random()-1)*3,life:1,c,r:3+Math.random()*5})}
+function spawn(){ const l=Math.floor(Math.random()*3), roll=Math.random(); if(roll<.22){ objects.push({lane:l,y:-70,type:'note',spin:Math.random()*6.28}); }else{ objects.push({lane:l,y:-100,type:Math.random()<.5?'jeep':'cone',spin:0}); } }
+function update(dt){ if(!playing)return;time+=dt;moveCooldown-=dt;dance-=dt;invincible-=dt; lane+=(targetLane-lane)*Math.min(1,dt*12); speed=5+Math.min(5,time*.05); musicStep+=dt;if(musicStep>.7){musicStep-=.7;notes.push({y:0})}
+ if(Math.random()<dt*(.65+speed*.08))spawn();
+ for(const o of objects){o.y+=speed*(H/650)*dt*60;o.spin+=dt*4;if(o.type==='note'&&o.hit)o.y+=dt*900;if(!o.checked&&o.y>H*.72){o.checked=true;if(o.type!=='note'||o.hit){}else{ combo=1;toast('MISS','show');updateHud(); }} }
+ objects=objects.filter(o=>o.y<H+150&&!o.done);
+ for(const o of objects){ if(o.checked)continue;if(Math.abs(o.y-H*.72)<38&&o.lane===lane){ if(o.type==='note'){o.hit=true;o.done=true;score+=150*combo;combo=Math.min(10,combo+1);toast('NICE!','show');burst(roadX(o.lane),H*.72,'#31d8ed',10);updateHud(); }else if(invincible<=0){ o.done=true;lives--;combo=1;invincible=1.4;document.getElementById('flash').style.opacity=.55;setTimeout(()=>document.getElementById('flash').style.opacity=0,100);toast('OUCH!','show');updateHud();if(lives<=0)gameOver(); } } }
+ for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.life-=dt*2} particles=particles.filter(p=>p.life>0);
+ score+=dt*12*combo;updateHud(); }
+function gameOver(){playing=false;over=true;const card=document.querySelector('.card');document.querySelector('.eyebrow').textContent='Run Complete';document.querySelector('h1').innerHTML='FINAL<br><span>SCORE</span>';document.querySelector('.subtitle').textContent=String(Math.floor(score)).padStart(5,'0')+' POINTS • '+(score>2500?'Dance legend!':'Good groove!');document.getElementById('play').textContent='PLAY AGAIN';document.getElementById('start').style.display='flex'; }
+function draw(){ ctx.clearRect(0,0,W,H);
+ // sky
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#8ce8e8');g.addColorStop(.55,'#c8f0df');g.addColorStop(.56,'#f9d8a0');g.addColorStop(1,'#4a315f');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // sun
+ ctx.fillStyle='#ffd84d';ctx.beginPath();ctx.arc(W*.78,H*.18,55,0,7);ctx.fill();
+ // distant city
+ ctx.fillStyle='#696a91';for(let i=-1;i<12;i++){const x=i*90+((time*8)%90)-45,h=45+(i%4)*24;ctx.fillRect(x,H*.48-h,75,h)}
+ // palms
+ ctx.fillStyle='#3f8063';for(const px of [25,W-35]){ctx.fillRect(px,H*.43,8,H*.16);ctx.beginPath();ctx.ellipse(px,H*.4,42,14,-.5,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(px,H*.42,38,12,.5,0,7);ctx.fill()}
+ // road perspective
+ ctx.fillStyle='#3d365f';ctx.beginPath();ctx.moveTo(W/2-95,H*.49);ctx.lineTo(W/2+95,H*.49);ctx.lineTo(W*.88,H);ctx.lineTo(W*.12,H);ctx.fill();
+ // road edge glow
+ ctx.strokeStyle='#ffb84d';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(W/2-95,H*.49);ctx.lineTo(W*.12,H);ctx.moveTo(W/2+95,H*.49);ctx.lineTo(W*.88,H);ctx.stroke();
+ // lane separators
+ ctx.strokeStyle='#fff5a8';ctx.lineWidth=5;ctx.setLineDash([24,28]);for(let l=.5;l<2.5;l++){ctx.beginPath();ctx.moveTo(W/2+(l-1.5)*66,H*.49);ctx.lineTo(W/2+(l-1.5)*W*.23,H);ctx.stroke()}ctx.setLineDash([]);
+ // jeepney side/buildings
+ ctx.fillStyle='#ed6c82';ctx.fillRect(0,H*.50,W*.10,H*.50);ctx.fillStyle='#ffd84d';ctx.fillRect(W*.90,H*.50,W*.10,H*.50);ctx.fillStyle='#fff7b7';for(let y=H*.55;y<H;y+=68){ctx.fillRect(12,y,30,12);ctx.fillRect(W-42,y,30,12)}
+ // objects
+ for(const o of objects){const scale=.45+(o.y/H)*.8;drawObject(o,roadX(o.lane),o.y,scale,o.type)}
+ // player shadow
+ const px=roadX(lane),py=H*.72;ctx.fillStyle='rgba(23,21,47,.25)';ctx.beginPath();ctx.ellipse(px,py+62,44,12,0,0,7);ctx.fill();
+ drawPlayer(px,py);
+ // particles
+ for(const p of particles){ctx.globalAlpha=p.life;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()}ctx.globalAlpha=1;
+ // beat pulse
+ ctx.fillStyle='rgba(255,216,77,'+(Math.sin(time*9)*.04+.04)+')';ctx.fillRect(0,0,W,H);
+}
+function drawObject(o,x,y,s,type){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.translate(0,-10);if(type==='note'){ctx.rotate(o.spin);ctx.fillStyle='#ffd84d';ctx.strokeStyle='#17152f';ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,28,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#17152f';ctx.fillRect(-4,-38,8,48);ctx.fillRect(4,-38,24,8)}else if(type==='cone'){ctx.fillStyle='#ff7c45';ctx.strokeStyle='#17152f';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-20,28);ctx.lineTo(0,-38);ctx.lineTo(20,28);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#fff8dc';ctx.fillRect(-14,-4,28,8);ctx.fillStyle='#17152f';ctx.fillRect(-28,24,56,10)}else{ctx.fillStyle='#ef5d88';ctx.strokeStyle='#17152f';ctx.lineWidth=6;ctx.beginPath();ctx.roundRect(-48,-35,96,70,12);ctx.fill();ctx.stroke();ctx.fillStyle='#31d8ed';ctx.fillRect(-36,-27,72,22);ctx.fillStyle='#ffd84d';ctx.fillRect(-42,17,84,12);ctx.fillStyle='#17152f';ctx.fillRect(-32,34,18,9);ctx.fillRect(14,34,18,9)}ctx.restore()}
+function drawPlayer(x,y){ctx.save();ctx.translate(x,y);if(invincible>0&&Math.floor(invincible*10)%2)ctx.globalAlpha=.35;const b=dance>0?Math.sin(time*18)*8:0;ctx.rotate(b*.015);ctx.translate(0,b);ctx.strokeStyle='#17152f';ctx.lineWidth=7;ctx.lineCap='round';// arms
+ctx.beginPath();ctx.moveTo(-18,-35);ctx.lineTo(-48,-58+Math.sin(time*12)*10);ctx.moveTo(18,-35);ctx.lineTo(48,-58-Math.sin(time*12)*10);ctx.stroke(); // legs
+ctx.beginPath();ctx.moveTo(-12,26);ctx.lineTo(-26,58+Math.sin(time*10)*6);ctx.moveTo(12,26);ctx.lineTo(26,58-Math.sin(time*10)*6);ctx.stroke(); // shoes
+ctx.strokeStyle='#ff4fa3';ctx.beginPath();ctx.moveTo(-26,58+Math.sin(time*10)*6);ctx.lineTo(-38,58+Math.sin(time*10)*6);ctx.moveTo(26,58-Math.sin(time*10)*6);ctx.lineTo(38,58-Math.sin(time*10)*6);ctx.stroke(); // body
+ctx.fillStyle='#31d8ed';ctx.strokeStyle='#17152f';ctx.lineWidth=6;ctx.beginPath();ctx.roundRect(-34,-42,68,78,14);ctx.fill();ctx.stroke();ctx.fillStyle='#ffd84d';ctx.fillRect(-34,-16,68,12); // head
+ctx.fillStyle='#a96c47';ctx.beginPath();ctx.arc(0,-67,26,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#17152f';ctx.beginPath();ctx.arc(-7,-73,3,0,7);ctx.arc(7,-73,3,0,7);ctx.fill();ctx.fillStyle='#17152f';ctx.beginPath();ctx.arc(0,-73,29,Math.PI,Math.PI*2);ctx.lineTo(29,-66);ctx.quadraticCurveTo(0,-83,-29,-66);ctx.fill();ctx.restore()}
+function loop(ts){const dt=Math.min(.033,(ts-last)/1000||0);last=ts;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script>
+</body>
+</html>
